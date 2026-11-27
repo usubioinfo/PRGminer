@@ -29,16 +29,16 @@ app_dir="${PRGMINER_APP_DIR:-$HOME/naveen_tools/PRGminer}"
 [[ "$level" =~ ^Phase[12]$ ]] || { echo "Invalid prediction level: $level" >&2; exit 64; }
 [[ "$sequence_type" == "protein" ]] || { echo "PRGminer currently supports protein FASTA inputs only (got: $sequence_type)." >&2; exit 64; }
 
-for model_name in prgminer_phase1.keras prgminer_phase2.keras prgminer_phase1.tflite prgminer_phase2.tflite model_manifest.json; do
+for model_name in prgminer_phase1.tflite prgminer_phase2.tflite model_manifest.json; do
   model_file="$app_dir/PRGminer/models/$model_name"
-  [[ -s "$model_file" ]] || { echo "Missing bundled PRGminer model artifact: $model_file" >&2; exit 69; }
+  [[ -s "$model_file" ]] || { echo "Missing bundled PRGminer TFLite artifact: $model_file" >&2; exit 69; }
 done
 
-module_name="${PRGMINER_MODULE:-dl-gpu}"
+module_name="${PRGMINER_MODULE:-ml-gpu}"
 if command -v module >/dev/null 2>&1; then
-  module load "$module_name" 2>/dev/null || module load ml-gpu
+  module load "$module_name" 2>/dev/null || module load dl-gpu
 elif [[ -x /usr/bin/modulecmd ]]; then
-  eval "$(/usr/bin/modulecmd bash load "$module_name")" 2>/dev/null || eval "$(/usr/bin/modulecmd bash load ml-gpu)"
+  eval "$(/usr/bin/modulecmd bash load "$module_name")" 2>/dev/null || eval "$(/usr/bin/modulecmd bash load dl-gpu)"
 fi
 
 if [[ -x "$app_dir/.venv/bin/python" ]]; then
@@ -58,7 +58,6 @@ rm -rf -- "$run_dir"
 
 export PYTHONPATH="$app_dir${PYTHONPATH:+:$PYTHONPATH}"
 export PYTHONNOUSERSITE=1
-export TF_FORCE_GPU_ALLOW_GROWTH="${TF_FORCE_GPU_ALLOW_GROWTH:-true}"
 export TF_CPP_MIN_LOG_LEVEL="${TF_CPP_MIN_LOG_LEVEL:-3}"
 
 "$python_bin" -I -c 'import Bio, numpy, pandas' || {
@@ -70,8 +69,7 @@ export TF_CPP_MIN_LOG_LEVEL="${TF_CPP_MIN_LOG_LEVEL:-3}"
   -i "$input_fasta" \
   -od "$run_dir" \
   -o "prgminer_predictions.tsv" \
-  -l "$level" \
-  -b "${PRGMINER_BACKEND:-auto}"
+  -l "$level"
 
 if [[ -f "$run_dir/intermediate_files/Phase1_predictions.tsv" ]]; then
   cp -f "$run_dir/intermediate_files/Phase1_predictions.tsv" "$output_dir/Phase1_predictions.tsv"

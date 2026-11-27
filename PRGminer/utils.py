@@ -295,7 +295,7 @@ def argument_parser(version: str = None) -> argparse.ArgumentParser:
         argparse.ArgumentParser: Configured argument parser
     """
     parser = argparse.ArgumentParser(
-        description="PRGminer: Plant resistance gene prediction tool (.keras & .tflite)",
+        description="PRGminer: Plant resistance gene prediction tool (.tflite)",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter
     )
     
@@ -316,14 +316,9 @@ def argument_parser(version: str = None) -> argparse.ArgumentParser:
                        choices=['Phase1', 'Phase2'],
                        help="Choose level for prediction")
 
-    parser.add_argument('-b', '--backend',
-                       default='auto',
-                       choices=['auto', 'keras', 'tflite'],
-                       help="Inference backend: auto, keras (.keras), or tflite (.tflite)")
-
     parser.add_argument('--models-status',
                        action='store_true',
-                       help="Verify SHA-256 checksums of bundled .keras and .tflite weights and exit")
+                       help="Verify SHA-256 checksums of bundled .tflite weights and exit")
 
     if version:
         parser.add_argument('-v', '--version',

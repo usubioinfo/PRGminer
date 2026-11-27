@@ -15,12 +15,9 @@
         "Rgene",
         "Non-Rgene"
       ],
-      "keras_filename": "prgminer_phase1.keras",
-      "keras_bytes": 92359990,
-      "keras_sha256": "0f00dda7ff69f76a5ef832ffa4ad50ea99d79d11eb498559f563cc9bcac12bb1",
-      "tflite_filename": "prgminer_phase1.tflite",
-      "tflite_bytes": 50754632,
-      "tflite_sha256": "f16619cac51bf63d58b640f7e5b63a87fd267b450d20d253312d1aa046b3a42a"
+      "filename": "prgminer_phase1.tflite",
+      "bytes": 50754632,
+      "sha256": "f16619cac51bf63d58b640f7e5b63a87fd267b450d20d253312d1aa046b3a42a"
     },
     "phase2": {
       "description": "Phase II 8-class plant immune receptor DPC-CNN classifier",
@@ -34,12 +31,9 @@
         "TIR",
         "TNL"
       ],
-      "keras_filename": "prgminer_phase2.keras",
-      "keras_bytes": 46805114,
-      "keras_sha256": "8ec80eb76a7f9579f468fd0199df4ec9b239e4d2ac22e61c06eb8c6c0e2abdfc",
-      "tflite_filename": "prgminer_phase2.tflite",
-      "tflite_bytes": 25951488,
-      "tflite_sha256": "50b81f4080991d95191b7803f1b96671354a94697eb05d6bc3da18524ecf9d56"
+      "filename": "prgminer_phase2.tflite",
+      "bytes": 25951488,
+      "sha256": "50b81f4080991d95191b7803f1b96671354a94697eb05d6bc3da18524ecf9d56"
     }
   }
 }

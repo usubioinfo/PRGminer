@@ -1,19 +1,16 @@
 """
-Neural Network & LiteRT Prediction Module for PRGminer.
+LiteRT / TensorFlow Lite Prediction Module for PRGminer.
 
-Supports both bundled Keras 3 checkpoints (.keras, running on TensorFlow, PyTorch, or JAX)
-and quantized LiteRT / TensorFlow Lite flatbuffers (.tflite) without requiring Git LFS or
-legacy HDF5 (.h5) optimizer archives.
+Evaluates bundled quantized `.tflite` DPC-CNN checkpoints for Phase I binary screening
+and Phase II 8-class plant immune receptor classification.
 """
 
 from __future__ import annotations
 
 import logging
 import os
-import platform
-import sys
 from pathlib import Path
-from typing import Any, Dict, Optional, Union
+from typing import Any, Dict, Union
 from unittest.mock import Mock
 
 import numpy as np
@@ -26,10 +23,8 @@ from .sequence import SequenceProcessor
 pd.options.mode.chained_assignment = None
 
 MODELS_DIR = model_directory()
-PHASE1_MODEL_PATH = str(MODELS_DIR / "prgminer_phase1.keras")
-PHASE2_MODEL_PATH = str(MODELS_DIR / "prgminer_phase2.keras")
-PHASE1_TFLITE_PATH = str(MODELS_DIR / "prgminer_phase1.tflite")
-PHASE2_TFLITE_PATH = str(MODELS_DIR / "prgminer_phase2.tflite")
+PHASE1_MODEL_PATH = str(MODELS_DIR / "prgminer_phase1.tflite")
+PHASE2_MODEL_PATH = str(MODELS_DIR / "prgminer_phase2.tflite")
 
 logger = logging.getLogger(__name__)
 
@@ -38,8 +33,32 @@ class PredictionError(Exception):
     """Custom exception for prediction-related errors."""
 
 
+def _resolve_tflite_interpreter():
+    """Return the first available LiteRT / TFLite Interpreter class."""
+    try:
+        from ai_edge_litert.interpreter import Interpreter  # type: ignore
+
+        return Interpreter
+    except ImportError:
+        pass
+    try:
+        from tflite_runtime.interpreter import Interpreter  # type: ignore
+
+        return Interpreter
+    except ImportError:
+        pass
+    try:
+        import tensorflow as tf
+
+        return tf.lite.Interpreter
+    except ImportError as exc:
+        raise PredictionError(
+            "No LiteRT / TFLite runtime found. Install 'ai-edge-litert' or 'tensorflow'."
+        ) from exc
+
+
 class TFLiteModelWrapper:
-    """Keras-compatible `.predict()` wrapper around a LiteRT / TensorFlow Lite interpreter."""
+    """Batch `.predict()` wrapper around a LiteRT / TensorFlow Lite interpreter."""
 
     def __init__(self, model_path: Union[str, Path]):
         self.model_path = str(model_path)
@@ -69,7 +88,6 @@ class TFLiteModelWrapper:
                 self._interpreter.resize_tensor_input(in_idx, list(chunk.shape))
                 self._interpreter.allocate_tensors()
             else:
-                # Ensure tensors are allocated at least once
                 try:
                     self._interpreter.set_tensor(in_idx, chunk)
                 except ValueError:
@@ -80,91 +98,15 @@ class TFLiteModelWrapper:
         return np.vstack(outputs)
 
 
-def _resolve_tflite_interpreter():
-    """Return the first available LiteRT / TFLite Interpreter class."""
-    try:
-        from ai_edge_litert.interpreter import Interpreter  # type: ignore
-
-        return Interpreter
-    except ImportError:
-        pass
-    try:
-        from tflite_runtime.interpreter import Interpreter  # type: ignore
-
-        return Interpreter
-    except ImportError:
-        pass
-    try:
-        import tensorflow as tf
-
-        return tf.lite.Interpreter
-    except ImportError as exc:
-        raise PredictionError(
-            "Neither ai-edge-litert, tflite-runtime, nor tensorflow is installed for TFLite inference."
-        ) from exc
-
-
-def _configure_keras_environment() -> None:
-    """Configure Keras 3 backend cleanly across PyTorch and TensorFlow environments."""
-    if "KERAS_BACKEND" not in os.environ and "tensorflow" not in sys.modules:
-        try:
-            import importlib.util
-
-            if importlib.util.find_spec("tensorflow") is None and importlib.util.find_spec("torch") is not None:
-                os.environ["KERAS_BACKEND"] = "torch"
-        except Exception:
-            pass
-
-    if os.environ.get("KERAS_BACKEND", "tensorflow") == "tensorflow":
-        # Avoid Apple Silicon Metal plugin pooling bugs on (N, 1, 400, 1) tensors
-        if platform.system() == "Darwin":
-            os.environ.setdefault("CUDA_VISIBLE_DEVICES", "-1")
-            try:
-                import tensorflow as tf
-
-                tf.config.set_visible_devices([], "GPU")
-            except Exception:
-                pass
-
-
-def _select_backend(requested: str = "auto") -> str:
-    req = (requested or "auto").strip().lower()
-    if req in {"keras", "tflite"}:
-        return req
-    if req != "auto":
-        raise ValueError(f"Invalid backend '{requested}'. Choose 'auto', 'keras', or 'tflite'.")
-
-    try:
-        _configure_keras_environment()
-        import keras
-
-        major = int(str(keras.__version__).split(".", 1)[0])
-        if major >= 3:
-            return "keras"
-    except Exception:
-        pass
-    return "tflite"
-
-
-def load_model_safely(model_path: Union[str, Path], backend: Optional[str] = None):
-    """Load either a `.keras` model or `.tflite` flatbuffer with full error handling."""
+def load_model_safely(model_path: Union[str, Path]) -> TFLiteModelWrapper:
+    """Load a `.tflite` flatbuffer model with error handling."""
     path_str = str(model_path)
     if not os.path.exists(path_str):
         raise PredictionError(f"Model file not found: {path_str}")
-
-    fmt = backend
-    if fmt is None or fmt == "auto":
-        fmt = "tflite" if path_str.endswith(".tflite") else "keras"
-
     try:
-        if fmt == "tflite" or path_str.endswith(".tflite"):
-            return TFLiteModelWrapper(path_str)
-        _configure_keras_environment()
-        import keras
-
-        return keras.saving.load_model(path_str, compile=False)
+        return TFLiteModelWrapper(path_str)
     except Exception as exc:
-        raise PredictionError(f"Failed to load model from {path_str}: {exc}") from exc
+        raise PredictionError(f"Failed to load TFLite model from {path_str}: {exc}") from exc
 
 
 def validate_input_data(df: pd.DataFrame, required_columns=None) -> None:
@@ -181,15 +123,14 @@ def validate_input_data(df: pd.DataFrame, required_columns=None) -> None:
         raise ValueError("Sample data contains missing values")
 
 
-def pred_Phase1(df: pd.DataFrame, outfile: str, backend: str = "auto"):
+def pred_Phase1(df: pd.DataFrame, outfile: str):
     validate_input_data(df)
     test_data = np.stack(df["Samples"].values).astype(np.float32)
     sample_ids = df["SeqID"]
     samples = test_data.reshape(test_data.shape[0], 1, test_data.shape[1], 1)
 
-    chosen = _select_backend(backend)
-    artifact, _ = get_model_artifact("Phase1", fmt=chosen)
-    predictor = load_model_safely(artifact, backend=chosen)
+    artifact, _ = get_model_artifact("Phase1")
+    predictor = load_model_safely(artifact)
     predictions = np.asarray(predictor.predict(samples, verbose=0), dtype=np.float32) * 100.0
 
     rgene_probs = [f"{x:.4f}" for x in predictions[:, 0]]
@@ -207,15 +148,14 @@ def pred_Phase1(df: pd.DataFrame, outfile: str, backend: str = "auto"):
     return rgene_ids, results
 
 
-def pred_Phase2(df: pd.DataFrame, outfile: str, backend: str = "auto"):
+def pred_Phase2(df: pd.DataFrame, outfile: str):
     validate_input_data(df)
     test_data = np.stack(df["Samples"].values).astype(np.float32)
     sample_ids = df["SeqID"]
     samples = test_data.reshape(test_data.shape[0], 1, test_data.shape[1], 1)
 
-    chosen = _select_backend(backend)
-    artifact, _ = get_model_artifact("Phase2", fmt=chosen)
-    predictor = load_model_safely(artifact, backend=chosen)
+    artifact, _ = get_model_artifact("Phase2")
+    predictor = load_model_safely(artifact)
     predictions = np.asarray(predictor.predict(samples, verbose=0), dtype=np.float32)
 
     class_names = ["CNL", "KIN", "LYK", "LECRK", "RLK", "RLP", "TIR", "TNL"]
@@ -233,18 +173,12 @@ def pred_Phase2(df: pd.DataFrame, outfile: str, backend: str = "auto"):
 
 
 class PRGPredictor:
-    """Main class for two-phase plant R-gene prediction (.keras & .tflite)."""
+    """Main class for two-phase plant R-gene prediction (.tflite)."""
 
-    def __init__(
-        self,
-        prediction_level: str = "Phase1",
-        backend: str = "auto",
-        testing: bool = False,
-    ):
+    def __init__(self, prediction_level: str = "Phase1", testing: bool = False):
         if prediction_level not in ["Phase1", "Phase2"]:
             raise ValueError("Invalid prediction level. Must be 'Phase1' or 'Phase2'")
         self.prediction_level = prediction_level
-        self.backend = "keras" if testing else _select_backend(backend)
         self.threshold = 0.5
         self.max_sequence_length = 5000
         self.testing = testing
@@ -264,8 +198,8 @@ class PRGPredictor:
                 )
             return mock_model
 
-        artifact, _ = get_model_artifact(self.prediction_level, fmt=self.backend)
-        return load_model_safely(artifact, backend=self.backend)
+        artifact, _ = get_model_artifact(self.prediction_level)
+        return load_model_safely(artifact)
 
     def predict(self, sequences: Union[Dict[str, str], str]):
         if not isinstance(sequences, (dict, str)):

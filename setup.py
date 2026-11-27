@@ -21,19 +21,16 @@ setuptools.setup(
     include_package_data=True,
     package_data={
         "PRGminer": [
-            "models/*.keras",
             "models/*.tflite",
             "models/*.json",
             "example/*.fasta",
         ]
     },
     install_requires=[
+        "ai-edge-litert>=1.0.1; platform_system == 'Linux' or (platform_system == 'Darwin' and platform_machine == 'arm64')",
         "biopython>=1.81",
-        "h5py>=3.10.0",
-        "keras>=3.3.0",
         "numpy>=1.24.0",
         "pandas>=2.1.0",
-        "tensorflow>=2.16.1",
     ],
     entry_points={
         "console_scripts": [

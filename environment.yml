@@ -10,9 +10,7 @@ dependencies:
   - biopython>=1.81
   - pandas>=2.1.0
   - numpy>=1.26.0
-  - h5py>=3.10.0
   - pip:
-      - tensorflow>=2.16.1
-      - keras>=3.3.0
+      - ai-edge-litert>=1.0.1
       - pytest>=8.0.0
       - -e .

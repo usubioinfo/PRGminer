@@ -7,11 +7,11 @@
 
 **PRGminer** is an alignment-free, two-phase deep convolutional neural network (CNN) package for proteome-scale identification and family classification of plant disease resistance proteins (**R-genes**) from 400-dimensional Dipeptide Composition (**DPC**) representations.
 
-All Phase I and Phase II release checkpoints are bundled directly inside `PRGminer/models/` in both **Keras 3 (`.keras`)** and **LiteRT / TensorFlow Lite (`.tflite`)** formats and verified via SHA-256 checksums (`model_manifest.json`) — **no Git LFS or separate model download step is required**.
+Both Phase I (`prgminer_phase1.tflite`, 48.4 MiB) and Phase II (`prgminer_phase2.tflite`, 24.8 MiB) checkpoints are bundled directly inside `PRGminer/models/` as compact **LiteRT / TensorFlow Lite (`.tflite`)** flatbuffers verified via SHA-256 checksums (`model_manifest.json`).
 
 - **Web Portal:** [https://kaabil.net/prgminer](https://kaabil.net/prgminer)
 - **Standalone Repository:** [https://github.com/usubioinfo/PRGminer](https://github.com/usubioinfo/PRGminer)
-- **Web Gateway Repository:** [https://github.com/usubioinfo/prgminer_web](https://github.com/usubioinfo/prgminer_web)
+- **Web Gateway Repository:** [https://github.com/navduhan/prgminer_web](https://github.com/navduhan/prgminer_web)
 
 ---
 
@@ -63,11 +63,8 @@ PRGminer --models-status
 ## Command-Line Usage
 
 ```bash
-# Phase I + Phase II cascade using Keras 3 (.keras, default)
+# Phase I + Phase II cascade (default)
 prgminer -i PRGminer/example/example.fasta -od results_phase2 -l Phase2
-
-# Fast CPU inference using quantized LiteRT / TFLite (.tflite)
-prgminer -i PRGminer/example/example.fasta -od results_tflite -l Phase2 -b tflite
 
 # Phase I binary R-gene screening only
 prgminer -i PRGminer/example/example.fasta -od results_phase1 -l Phase1
@@ -81,8 +78,7 @@ prgminer -i PRGminer/example/example.fasta -od results_phase1 -l Phase1
 | `-od`, `--output_dir` | `PRGminer_results` | Output directory for TSV tables & summary logs |
 | `-o`, `--output_file` | `PRGminer_results.txt` | Primary output table filename inside `-od` |
 | `-l`, `--level` | `Phase2` | Prediction depth: `Phase1` (binary) or `Phase2` (binary + 8 classes) |
-| `-b`, `--backend` | `auto` | Inference engine: `auto`, `keras` (`.keras`), or `tflite` (`.tflite`) |
-| `--models-status` | — | Verify SHA-256 checksums of all bundled `.keras` & `.tflite` weights |
+| `--models-status` | — | Verify SHA-256 checksums of bundled `.tflite` weights |
 | `-v`, `--version` | — | Show installed PRGminer version |
 
 ### Output Files

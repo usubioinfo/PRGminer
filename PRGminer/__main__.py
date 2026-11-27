@@ -6,7 +6,7 @@ Two-phase Dipeptide Composition (DPC, 400-D) convolutional pipeline:
   - Phase1: Binary R-gene vs. Non-R-gene screening
   - Phase2: 8-class architectural classification (CNL, KIN, LYK, LECRK, RLK, RLP, TIR, TNL)
 
-Bundled with SHA-256-verified Keras 3 (.keras) and LiteRT / TensorFlow Lite (.tflite) weights.
+Bundled with SHA-256-verified LiteRT / TensorFlow Lite (.tflite) checkpoints.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ warnings.filterwarnings("ignore", category=FutureWarning)
 warnings.filterwarnings("ignore", category=UserWarning)
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 
-for _noisy_logger in ("tensorflow", "tensorboard", "h5py", "numexpr", "absl"):
+for _noisy_logger in ("tensorflow", "tensorboard", "numexpr", "absl"):
     logging.getLogger(_noisy_logger).setLevel(logging.ERROR)
 
 import numpy as np
@@ -65,7 +65,6 @@ def DNN(
     fasta_file: Union[str, Path],
     output_dir: Union[str, Path],
     level: str,
-    backend: str = "auto",
 ) -> Tuple[Optional[pd.DataFrame], str]:
     logger = logging.getLogger("PRGminer")
 
@@ -74,8 +73,8 @@ def DNN(
         output_dir = Path(output_dir)
         validate_inputs(fasta_file, output_dir, level)
 
-        predictor = PRGPredictor(prediction_level=level, backend=backend)
-        logger.info(f"Initialized {level} predictor (backend={predictor.backend})")
+        predictor = PRGPredictor(prediction_level=level)
+        logger.info(f"Initialized {level} TFLite predictor")
 
         logger.info("Extracting 400-D DPC features from sequences")
         preprocessed_data = utils.preprocess(
@@ -193,7 +192,7 @@ def cleanup_output_directory(output_dir: Path) -> None:
 def _print_models_status() -> int:
     rows = model_status(verify_hash=True)
     all_ok = True
-    print(f"PRGminer v{__version__} Bundled Model Checksums:")
+    print(f"PRGminer v{__version__} Bundled TFLite Checksums:")
     for row in rows:
         status_str = "OK" if row["valid"] else "INVALID/MISSING"
         if not row["valid"]:
@@ -218,7 +217,6 @@ def main() -> int:
         output_dir = Path(options.output_dir)
         output = options.output_file
         level = options.level
-        backend = options.backend
 
         try:
             validate_inputs(fasta_file, output_dir, level)
@@ -248,13 +246,13 @@ def main() -> int:
         logger.info(f"Starting PRGminer v{__version__}")
         logger.info(f"Input file: {fasta_file}")
         logger.info(f"Output directory: {output_dir}")
-        logger.info(f"Prediction level: {level} | Backend: {backend}")
+        logger.info(f"Prediction level: {level}")
 
         start = time.time()
         intermediate_dir = output_dir / "intermediate_files"
         intermediate_dir.mkdir(parents=True, exist_ok=True)
 
-        phase1_results, message = DNN(fasta_file, output_dir, "Phase1", backend=backend)
+        phase1_results, message = DNN(fasta_file, output_dir, "Phase1")
         phase1_file = intermediate_dir / "Phase1_predictions.tsv"
         phase1_results.to_csv(phase1_file, sep="\t", index=False)
         create_summary_report(phase1_results, output_dir, "Phase1", append=False)
@@ -274,7 +272,7 @@ def main() -> int:
                     for seq_id, sequence in r_gene_sequences.items():
                         handle.write(f">{seq_id}\n{sequence}\n")
 
-                results, message = DNN(phase2_fasta, output_dir, "Phase2", backend=backend)
+                results, message = DNN(phase2_fasta, output_dir, "Phase2")
                 create_summary_report(results, output_dir, "Phase2", append=True)
         else:
             results = phase1_results
