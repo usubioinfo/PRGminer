@@ -20,7 +20,7 @@ if [[ ! -f "$launcher" ]]; then
 fi
 
 export PRGMINER_APP_DIR="$app_dir"
-export PRGMINER_MODULE="${PRGMINER_MODULE:-ml-gpu}"
+export PRGMINER_MODULE="${PRGMINER_MODULE:-dl-gpu}"
 export TF_CPP_MIN_LOG_LEVEL=3
 
 exec bash "$launcher" "$@"

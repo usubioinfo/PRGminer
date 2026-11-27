@@ -34,11 +34,11 @@ for model_name in prgminer_phase1.tflite prgminer_phase2.tflite model_manifest.j
   [[ -s "$model_file" ]] || { echo "Missing bundled PRGminer TFLite artifact: $model_file" >&2; exit 69; }
 done
 
-module_name="${PRGMINER_MODULE:-ml-gpu}"
+module_name="${PRGMINER_MODULE:-dl-gpu}"
 if command -v module >/dev/null 2>&1; then
-  module load "$module_name" 2>/dev/null || module load dl-gpu
+  module load "$module_name" 2>/dev/null || module load ml-gpu
 elif [[ -x /usr/bin/modulecmd ]]; then
-  eval "$(/usr/bin/modulecmd bash load "$module_name")" 2>/dev/null || eval "$(/usr/bin/modulecmd bash load dl-gpu)"
+  eval "$(/usr/bin/modulecmd bash load "$module_name")" 2>/dev/null || eval "$(/usr/bin/modulecmd bash load ml-gpu)"
 fi
 
 if [[ -x "$app_dir/.venv/bin/python" ]]; then

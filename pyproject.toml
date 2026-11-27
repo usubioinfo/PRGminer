@@ -11,7 +11,7 @@ version = "0.2.0"
 description = "Deep learning-based two-phase prediction and classification of plant resistance genes (R-genes)"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "GPL-3.0-or-later" }
+license = "GPL-3.0-or-later"
 authors = [
   { name = "Naveen Duhan", email = "naveen.duhan@usu.edu" },
   { name = "Rakesh Kaundal", email = "rkaundal@usu.edu" },
@@ -31,7 +31,6 @@ keywords = [
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Science/Research",
-  "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.10",
