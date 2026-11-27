@@ -11,7 +11,7 @@ Both Phase I (`prgminer_phase1.tflite`, 48.4 MiB) and Phase II (`prgminer_phase2
 
 - **Web Portal:** [https://kaabil.net/prgminer](https://kaabil.net/prgminer)
 - **Standalone Repository:** [https://github.com/usubioinfo/PRGminer](https://github.com/usubioinfo/PRGminer)
-- **Web Gateway Repository:** [https://github.com/navduhan/prgminer_web](https://github.com/navduhan/prgminer_web)
+- **Web Gateway Repository:** [https://github.com/usubioinfo/prgminer_web](https://github.com/usubioinfo/prgminer_web)
 
 ---
 
