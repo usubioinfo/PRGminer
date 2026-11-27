@@ -295,7 +295,7 @@ def argument_parser(version: str = None) -> argparse.ArgumentParser:
         argparse.ArgumentParser: Configured argument parser
     """
     parser = argparse.ArgumentParser(
-        description="PRGminer: Plant resistance gene prediction tool",
+        description="PRGminer: Plant resistance gene prediction tool (.keras & .tflite)",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter
     )
     
@@ -308,16 +308,25 @@ def argument_parser(version: str = None) -> argparse.ArgumentParser:
                        help="Output file")
     
     parser.add_argument('-i', '--fasta_file',
-                       required=True,
-                       help="Input FASTA file")
+                       default=None,
+                       help="Input protein FASTA file")
     
     parser.add_argument('-l', '--level',
                        default='Phase2',
                        choices=['Phase1', 'Phase2'],
                        help="Choose level for prediction")
 
+    parser.add_argument('-b', '--backend',
+                       default='auto',
+                       choices=['auto', 'keras', 'tflite'],
+                       help="Inference backend: auto, keras (.keras), or tflite (.tflite)")
+
+    parser.add_argument('--models-status',
+                       action='store_true',
+                       help="Verify SHA-256 checksums of bundled .keras and .tflite weights and exit")
+
     if version:
-        parser.add_argument('--version',
+        parser.add_argument('-v', '--version',
                           action='version',
                           version=f'%(prog)s {version}')
     
@@ -460,4 +469,4 @@ def get_version() -> str:
     Returns:
         Version string
     """
-    return "0.1.0"  # This should match setup.py version
+    return "0.2.0"

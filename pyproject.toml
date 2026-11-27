@@ -1,0 +1,86 @@
+# SPDX-FileCopyrightText: 2025-2026 Naveen Duhan <naveen.duhan@usu.edu>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "PRGminer"
+version = "0.2.0"
+description = "Deep learning-based two-phase prediction and classification of plant resistance genes (R-genes)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "GPL-3.0-or-later" }
+authors = [
+  { name = "Naveen Duhan", email = "naveen.duhan@usu.edu" },
+  { name = "Rakesh Kaundal", email = "rkaundal@usu.edu" },
+]
+maintainers = [
+  { name = "Naveen Duhan", email = "naveen.duhan@usu.edu" },
+]
+keywords = [
+  "bioinformatics",
+  "deep-learning",
+  "plant-immunity",
+  "plant-resistance-genes",
+  "r-genes",
+  "dipeptide-composition",
+  "keras",
+  "tflite",
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Bio-Informatics",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "biopython>=1.81",
+  "h5py>=3.10.0",
+  "keras>=3.3.0",
+  "numpy>=1.24.0",
+  "pandas>=2.1.0",
+  "tensorflow>=2.16.1",
+]
+
+[project.optional-dependencies]
+litert = [
+  "ai-edge-litert>=1.0.1",
+]
+dev = [
+  "pytest>=8.0.0",
+  "pytest-cov>=5.0.0",
+  "ruff>=0.6.0",
+]
+
+[project.scripts]
+PRGminer = "PRGminer.__main__:main"
+prgminer = "PRGminer.__main__:main"
+
+[project.urls]
+Homepage = "https://kaabil.net/prgminer"
+Repository = "https://github.com/usubioinfo/PRGminer"
+Issues = "https://github.com/usubioinfo/PRGminer/issues"
+Publication = "https://doi.org/10.3389/fpls.2025.1411525"
+
+[tool.setuptools.packages.find]
+include = ["PRGminer*"]
+
+[tool.setuptools.package-data]
+PRGminer = [
+  "models/*.keras",
+  "models/*.tflite",
+  "models/*.json",
+  "example/*.fasta",
+]
+
+[tool.ruff]
+line-length = 108
+target-version = "py310"
